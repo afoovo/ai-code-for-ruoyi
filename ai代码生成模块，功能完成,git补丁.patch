@@ -1,0 +1,1837 @@
+Subject: [PATCH] ai代码生成模块
+---
+Index: ruoyi-admin/src/main/resources/application.yml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-admin/src/main/resources/application.yml b/ruoyi-admin/src/main/resources/application.yml
+--- a/ruoyi-admin/src/main/resources/application.yml	(revision 129d7df208b8b37b5bc379187344da148324489b)
++++ b/ruoyi-admin/src/main/resources/application.yml	(date 1773106859387)
+@@ -146,6 +146,18 @@
+   secretKey: minioadmin
+   bucketName: cccc
+ 
++# AI 代码生成配置
++ai:
++  # 是否启用 AI 功能
++  enabled: true
++  model:
++    name: qwen3.5:122b-a10b-q4_K_M
++    # API Key (请配置您自己的 API Key)
++    api-key: 
++    # API 地址 (OpenAI 兼容的 API 地址)
++    api-url: http://192.168.110.35:11434/
++    # 超时时间（毫秒），大模型生成代码需要较长时间，默认5分钟
++    timeout: 300000
+ 
+ 
+ 
+Index: ruoyi-ai/src/main/java/com/ruoyi/ai/domain/AiCodeGeneration.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-ai/src/main/java/com/ruoyi/ai/domain/AiCodeGeneration.java b/ruoyi-ai/src/main/java/com/ruoyi/ai/domain/AiCodeGeneration.java
+new file mode 100644
+--- /dev/null	(date 1773041183147)
++++ b/ruoyi-ai/src/main/java/com/ruoyi/ai/domain/AiCodeGeneration.java	(date 1773041183147)
+@@ -0,0 +1,67 @@
++package com.ruoyi.ai.domain;
++
++import com.baomidou.mybatisplus.annotation.IdType;
++import com.baomidou.mybatisplus.annotation.TableId;
++import com.baomidou.mybatisplus.annotation.TableName;
++import com.fasterxml.jackson.annotation.JsonFormat;
++import com.ruoyi.common.core.domain.BaseEntity;
++import lombok.Data;
++import lombok.EqualsAndHashCode;
++
++import java.util.Date;
++
++/**
++ * AI 代码生成记录对象
++ * 
++ * @author ruoyi
++ */
++@Data
++@EqualsAndHashCode(callSuper = true)
++@TableName("sys_ai_code_generation")
++public class AiCodeGeneration extends BaseEntity {
++    private static final long serialVersionUID = 1L;
++
++    /** 生成记录 ID */
++    @TableId(type = IdType.AUTO)
++    private Long generationId;
++
++    /** 会话 ID */
++    private Long sessionId;
++
++    /** 用户 ID */
++    private Long userId;
++
++    /** 请求内容 */
++    private String prompt;
++
++    /** AI 响应内容 */
++    private String response;
++
++    /** 生成的代码文件路径 */
++    private String filePath;
++
++    /** 生成的代码内容 */
++    private String codeContent;
++
++    /** 代码类型：0-新增 1-修改 2-删除 */
++    private String codeType;
++
++    /** 执行状态：0-成功 1-失败 */
++    private String status;
++
++    /** 错误信息 */
++    private String errorMessage;
++
++    /** 执行时间（毫秒） */
++    private Long executionTime;
++
++    /** 使用模型 */
++    private String modelName;
++
++    /** Token 消耗 */
++    private Integer tokenUsage;
++
++    /** 创建时间 */
++    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
++    private Date createTime;
++}
+\ No newline at end of file
+Index: ruoyi-ai/src/main/java/com/ruoyi/ai/domain/AiCodeSession.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-ai/src/main/java/com/ruoyi/ai/domain/AiCodeSession.java b/ruoyi-ai/src/main/java/com/ruoyi/ai/domain/AiCodeSession.java
+new file mode 100644
+--- /dev/null	(date 1773041146164)
++++ b/ruoyi-ai/src/main/java/com/ruoyi/ai/domain/AiCodeSession.java	(date 1773041146164)
+@@ -0,0 +1,52 @@
++package com.ruoyi.ai.domain;
++
++import com.baomidou.mybatisplus.annotation.IdType;
++import com.baomidou.mybatisplus.annotation.TableId;
++import com.baomidou.mybatisplus.annotation.TableName;
++import com.fasterxml.jackson.annotation.JsonFormat;
++import com.ruoyi.common.core.domain.BaseEntity;
++import lombok.Data;
++import lombok.EqualsAndHashCode;
++
++import java.util.Date;
++
++/**
++ * AI 代码生成会话对象
++ * 
++ * @author ruoyi
++ */
++@Data
++@EqualsAndHashCode(callSuper = true)
++@TableName("sys_ai_code_session")
++public class AiCodeSession extends BaseEntity {
++    private static final long serialVersionUID = 1L;
++
++    /** 会话 ID */
++    @TableId(type = IdType.AUTO)
++    private Long sessionId;
++
++    /** 用户 ID */
++    private Long userId;
++
++    /** 会话标题 */
++    private String title;
++
++    /** 会话内容（JSON 格式存储对话历史） */
++    private String content;
++
++    /** 当前上下文代码快照 */
++    private String codeSnapshot;
++
++    /** 使用的项目路径 */
++    private String projectPath;
++
++    /** 会话状态：0-活跃 1-归档 */
++    private String status;
++
++    /** 最后访问时间 */
++    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
++    private Date lastAccessTime;
++
++    /** 关联的生成记录 ID */
++    private Long generationId;
++}
+\ No newline at end of file
+Index: pom.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/pom.xml b/pom.xml
+--- a/pom.xml	(revision 129d7df208b8b37b5bc379187344da148324489b)
++++ b/pom.xml	(date 1773045101310)
+@@ -248,6 +248,12 @@
+                 <version>${ruoyi.version}</version>
+             </dependency>
+ 
++            <!-- AI 代码生成模块 -->
++            <dependency>
++                <groupId>com.ruoyi</groupId>
++                <artifactId>ruoyi-ai</artifactId>
++                <version>${ruoyi.version}</version>
++            </dependency>
+ 
+             <dependency>
+                 <groupId>com.openhtmltopdf</groupId>
+@@ -276,6 +282,7 @@
+         <module>ruoyi-generator</module>
+         <module>ruoyi-common</module>
++        <module>ruoyi-ai</module>
+     </modules>
+     <packaging>pom</packaging>
+ 
+Index: sql/ai_code_generation.sql
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/sql/ai_code_generation.sql b/sql/ai_code_generation.sql
+new file mode 100644
+--- /dev/null	(date 1773104146279)
++++ b/sql/ai_code_generation.sql	(date 1773104146279)
+@@ -0,0 +1,91 @@
++-- ----------------------------
++-- AI 代码生成模块数据库表
++-- ----------------------------
++
++-- ----------------------------
++-- 1. AI 代码生成会话表
++-- ----------------------------
++DROP TABLE IF EXISTS sys_ai_code_session;
++CREATE TABLE sys_ai_code_session (
++    session_id          BIGINT          NOT NULL AUTO_INCREMENT  COMMENT '会话 ID',
++    user_id             BIGINT          NOT NULL                 COMMENT '用户 ID',
++    title               VARCHAR(200)    DEFAULT ''               COMMENT '会话标题',
++    content             TEXT                                     COMMENT '会话内容（JSON 格式存储对话历史）',
++    code_snapshot       MEDIUMTEXT                               COMMENT '当前上下文代码快照',
++    project_path        VARCHAR(500)    DEFAULT ''               COMMENT '使用的项目路径',
++    status              CHAR(1)         DEFAULT '0'              COMMENT '会话状态：0-活跃 1-归档',
++    last_access_time    DATETIME                                 COMMENT '最后访问时间',
++    generation_id       BIGINT          DEFAULT NULL             COMMENT '关联的生成记录 ID',
++    create_by           VARCHAR(64)     DEFAULT ''               COMMENT '创建者',
++    create_time         DATETIME                                 COMMENT '创建时间',
++    update_by           VARCHAR(64)     DEFAULT ''               COMMENT '更新者',
++    update_time         DATETIME                                 COMMENT '更新时间',
++    remark              VARCHAR(500)    DEFAULT ''               COMMENT '备注',
++    PRIMARY KEY (session_id),
++    INDEX idx_user_id (user_id),
++    INDEX idx_status (status),
++    INDEX idx_last_access_time (last_access_time)
++) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='AI 代码生成会话表';
++
++-- ----------------------------
++-- 2. AI 代码生成记录表
++-- ----------------------------
++DROP TABLE IF EXISTS sys_ai_code_generation;
++CREATE TABLE sys_ai_code_generation (
++    generation_id       BIGINT          NOT NULL AUTO_INCREMENT  COMMENT '生成记录 ID',
++    session_id          BIGINT          NOT NULL                 COMMENT '会话 ID',
++    user_id             BIGINT          NOT NULL                 COMMENT '用户 ID',
++    prompt              TEXT            NOT NULL                 COMMENT '请求内容',
++    response            MEDIUMTEXT                               COMMENT 'AI 响应内容',
++    file_path           VARCHAR(500)    DEFAULT ''               COMMENT '生成的代码文件路径',
++    code_content        MEDIUMTEXT                               COMMENT '生成的代码内容',
++    code_type           CHAR(1)         DEFAULT '0'              COMMENT '代码类型：0-新增 1-修改 2-删除',
++    status              CHAR(1)         DEFAULT '0'              COMMENT '执行状态：0-成功 1-失败',
++    error_message       TEXT                                     COMMENT '错误信息',
++    execution_time      BIGINT          DEFAULT 0                COMMENT '执行时间（毫秒）',
++    model_name          VARCHAR(100)    DEFAULT ''               COMMENT '使用模型',
++    token_usage         INT             DEFAULT 0                COMMENT 'Token 消耗',
++    create_time         DATETIME                                 COMMENT '创建时间',
++    PRIMARY KEY (generation_id),
++    INDEX idx_session_id (session_id),
++    INDEX idx_user_id (user_id),
++    INDEX idx_create_time (create_time)
++) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='AI 代码生成记录表';
++
++-- ----------------------------
++-- 3. 菜单权限配置
++-- ----------------------------
++-- 先删除已存在的菜单（避免重复执行时报错）
++DELETE FROM sys_menu WHERE menu_name = 'AI 代码生成' AND parent_id = 1;
++
++-- AI 代码生成菜单（放在系统管理下，parent_id=1）
++INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
++VALUES ('AI 代码生成', 1, 99, 'aicode', 'ai/code/index', NULL, 'AiCode', 1, 0, 'C', '0', '0', 'ai:code:list', 'code', 'admin', sysdate(), 'AI 代码生成菜单');
++
++-- 获取 AI 代码生成菜单的 ID
++SET @parentId = LAST_INSERT_ID();
++
++-- 删除已存在的按钮权限
++DELETE FROM sys_menu WHERE parent_id = @parentId;
++
++-- AI 代码生成按钮权限
++INSERT INTO sys_menu (menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, remark)
++VALUES 
++('AI 代码生成查询', @parentId, 1, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:code:query', '#', 'admin', sysdate(), ''),
++('AI 代码生成新增', @parentId, 2, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:code:add', '#', 'admin', sysdate(), ''),
++('AI 代码生成修改', @parentId, 3, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:code:edit', '#', 'admin', sysdate(), ''),
++('AI 代码生成删除', @parentId, 4, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:code:remove', '#', 'admin', sysdate(), ''),
++('AI 代码生成导出', @parentId, 5, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'ai:code:export', '#', 'admin', sysdate(), '');
++
++
++-- ----------------------------
++-- 5. 还原 SQL（删除 AI 代码生成模块）
++-- ----------------------------
++-- 删除菜单权限（需要先删除按钮权限，再删除菜单）
++-- SET @menu_id = (SELECT menu_id FROM sys_menu WHERE path = 'aicode' AND parent_id = 1 LIMIT 1);
++-- DELETE FROM sys_menu WHERE parent_id = @menu_id;
++-- DELETE FROM sys_menu WHERE menu_id = @menu_id;
++
++-- 删除数据表
++-- DROP TABLE IF EXISTS sys_ai_code_generation;
++-- DROP TABLE IF EXISTS sys_ai_code_session;
+\ No newline at end of file
+Index: ruoyi-admin/pom.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-admin/pom.xml b/ruoyi-admin/pom.xml
+--- a/ruoyi-admin/pom.xml	(revision 129d7df208b8b37b5bc379187344da148324489b)
++++ b/ruoyi-admin/pom.xml	(date 1773045122660)
+@@ -73,7 +73,11 @@
+         </dependency>
+ 
+-
++        <!-- AI 代码生成-->
++        <dependency>
++            <groupId>com.ruoyi</groupId>
++            <artifactId>ruoyi-ai</artifactId>
++        </dependency>
+ 
+     </dependencies>
+ 
+Index: ruoyi-ai/src/main/java/com/ruoyi/ai/controller/AiCodeController.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-ai/src/main/java/com/ruoyi/ai/controller/AiCodeController.java b/ruoyi-ai/src/main/java/com/ruoyi/ai/controller/AiCodeController.java
+new file mode 100644
+--- /dev/null	(date 1773104265322)
++++ b/ruoyi-ai/src/main/java/com/ruoyi/ai/controller/AiCodeController.java	(date 1773104265322)
+@@ -0,0 +1,177 @@
++package com.ruoyi.ai.controller;
++
++import com.ruoyi.ai.domain.AiCodeGeneration;
++import com.ruoyi.ai.domain.AiCodeSession;
++import com.ruoyi.ai.service.IAiChatService;
++import com.ruoyi.ai.service.IAiCodeGenerationService;
++import com.ruoyi.ai.service.IAiCodeSessionService;
++import com.ruoyi.common.annotation.Log;
++import com.ruoyi.common.core.controller.BaseController;
++import com.ruoyi.common.core.domain.AjaxResult;
++import com.ruoyi.common.core.page.TableDataInfo;
++import com.ruoyi.common.enums.BusinessType;
++import com.ruoyi.common.utils.SecurityUtils;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.security.access.prepost.PreAuthorize;
++import org.springframework.web.bind.annotation.*;
++
++import java.util.Date;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++
++/**
++ * AI 代码生成 Controller
++ * 
++ * @author ruoyi
++ */
++@RestController
++@RequestMapping("/ai/code")
++public class AiCodeController extends BaseController {
++
++    @Autowired
++    private IAiCodeSessionService aiCodeSessionService;
++
++    @Autowired
++    private IAiCodeGenerationService aiCodeGenerationService;
++
++    @Autowired
++    private IAiChatService aiChatService;
++
++    @Value("${ai.enabled:false}")
++    private Boolean aiEnabled;
++
++    @Value("${ai.model.name}")
++    private String modelName;
++
++    @PreAuthorize("@ss.hasPermi('ai:code:list')")
++    @GetMapping("/session/list")
++    public TableDataInfo listSession(AiCodeSession aiCodeSession) {
++        startPage();
++        List<AiCodeSession> list = aiCodeSessionService.selectAiCodeSessionList(aiCodeSession);
++        return getDataTable(list);
++    }
++
++    @GetMapping("/session/my")
++    public AjaxResult getMySessions() {
++        Long userId = SecurityUtils.getUserId();
++        List<AiCodeSession> list = aiCodeSessionService.selectAiCodeSessionByUserId(userId);
++        return AjaxResult.success(list);
++    }
++
++    @GetMapping("/session/{sessionId}")
++    public AjaxResult getSession(@PathVariable("sessionId") Long sessionId) {
++        AiCodeSession session = aiCodeSessionService.getById(sessionId);
++        return AjaxResult.success(session);
++    }
++
++    @Log(title = "AI代码生成", businessType = BusinessType.INSERT)
++    @PostMapping("/session")
++    public AjaxResult addSession(@RequestBody AiCodeSession aiCodeSession) {
++        aiCodeSession.setUserId(SecurityUtils.getUserId());
++        aiCodeSession.setStatus("0");
++        aiCodeSession.setLastAccessTime(new Date());
++        boolean success = aiCodeSessionService.save(aiCodeSession);
++        if (success) {
++            return AjaxResult.success(aiCodeSession);
++        }
++        return AjaxResult.error("创建会话失败");
++    }
++
++    @Log(title = "AI代码生成", businessType = BusinessType.UPDATE)
++    @PutMapping("/session")
++    public AjaxResult editSession(@RequestBody AiCodeSession aiCodeSession) {
++        aiCodeSession.setLastAccessTime(new Date());
++        return toAjax(aiCodeSessionService.updateById(aiCodeSession) ? 1 : 0);
++    }
++
++    @Log(title = "AI代码生成", businessType = BusinessType.DELETE)
++    @DeleteMapping("/session/{sessionIds}")
++    public AjaxResult removeSession(@PathVariable Long[] sessionIds) {
++        return toAjax(aiCodeSessionService.deleteAiCodeSessionByIds(sessionIds));
++    }
++
++    @PreAuthorize("@ss.hasPermi('ai:code:list')")
++    @GetMapping("/generation/list")
++    public TableDataInfo listGeneration(AiCodeGeneration generation) {
++        startPage();
++        List<AiCodeGeneration> list = aiCodeGenerationService.selectAiCodeGenerationList(generation);
++        return getDataTable(list);
++    }
++
++    @GetMapping("/generation/session/{sessionId}")
++    public AjaxResult getGenerationBySessionId(@PathVariable("sessionId") Long sessionId) {
++        List<AiCodeGeneration> list = aiCodeGenerationService.selectAiCodeGenerationBySessionId(sessionId);
++        return AjaxResult.success(list);
++    }
++
++    @GetMapping("/generation/{generationId}")
++    public AjaxResult getGeneration(@PathVariable("generationId") Long generationId) {
++        AiCodeGeneration generation = aiCodeGenerationService.getById(generationId);
++        return AjaxResult.success(generation);
++    }
++
++    @Log(title = "AI代码生成", businessType = BusinessType.OTHER)
++    @PostMapping("/chat")
++    public AjaxResult chat(@RequestBody Map<String, Object> params) {
++        String prompt = (String) params.get("prompt");
++        Long sessionId = params.get("sessionId") != null ? Long.valueOf(params.get("sessionId").toString()) : null;
++        String codeSnapshot = (String) params.get("codeSnapshot");
++        String projectPath = (String) params.get("projectPath");
++        Map<String, Object> result = aiChatService.chat(sessionId, prompt, codeSnapshot, projectPath);
++        return AjaxResult.success(result);
++    }
++
++    @Log(title = "AI代码生成", businessType = BusinessType.UPDATE)
++    @PostMapping("/apply")
++    public AjaxResult applyCode(@RequestBody Map<String, Object> params) {
++        String filePath = (String) params.get("filePath");
++        String codeContent = (String) params.get("codeContent");
++        if (filePath == null || filePath.isEmpty()) {
++            return AjaxResult.error("文件路径不能为空");
++        }
++        if (codeContent == null || codeContent.isEmpty()) {
++            return AjaxResult.error("代码内容不能为空");
++        }
++        boolean success = aiChatService.applyCode(filePath, codeContent);
++        if (success) {
++            return AjaxResult.success("代码已成功应用到文件: " + filePath);
++        } else {
++            return AjaxResult.error("代码应用失败，请检查文件路径和权限");
++        }
++    }
++
++    @Log(title = "AI代码生成", businessType = BusinessType.OTHER)
++    @PostMapping("/analyze")
++    public AjaxResult analyzeCode(@RequestBody Map<String, Object> params) {
++        String code = (String) params.get("code");
++        if (code == null || code.isEmpty()) {
++            return AjaxResult.error("代码内容不能为空");
++        }
++        Map<String, Object> result = aiChatService.analyzeCodeDefects(code);
++        return AjaxResult.success(result);
++    }
++
++    @Log(title = "AI代码生成", businessType = BusinessType.OTHER)
++    @PostMapping("/optimize")
++    public AjaxResult optimizeCode(@RequestBody Map<String, Object> params) {
++        String code = (String) params.get("code");
++        if (code == null || code.isEmpty()) {
++            return AjaxResult.error("代码内容不能为空");
++        }
++        String optimizedCode = aiChatService.optimizeCode(code);
++        Map<String, Object> result = new HashMap<>();
++        result.put("originalCode", code);
++        result.put("optimizedCode", optimizedCode);
++        return AjaxResult.success(result);
++    }
++
++    @GetMapping("/config")
++    public AjaxResult getConfig() {
++        Map<String, Object> config = new HashMap<>();
++        config.put("model", modelName);
++        config.put("enabled", aiEnabled);
++        return AjaxResult.success(config);
++    }
++}
+\ No newline at end of file
+Index: ruoyi-admin/src/main/java/com/ruoyi/RuoYiApplication.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-admin/src/main/java/com/ruoyi/RuoYiApplication.java b/ruoyi-admin/src/main/java/com/ruoyi/RuoYiApplication.java
+--- a/ruoyi-admin/src/main/java/com/ruoyi/RuoYiApplication.java	(revision 129d7df208b8b37b5bc379187344da148324489b)
++++ b/ruoyi-admin/src/main/java/com/ruoyi/RuoYiApplication.java	(date 1773045074728)
+@@ -3,6 +3,7 @@
+ import org.springframework.boot.SpringApplication;
+ import org.springframework.boot.autoconfigure.SpringBootApplication;
+ import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
++import org.springframework.context.annotation.ComponentScan;
+ import org.springframework.scheduling.annotation.EnableAsync;
+ 
+ /**
+Index: ruoyi-ai/pom.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-ai/pom.xml b/ruoyi-ai/pom.xml
+new file mode 100644
+--- /dev/null	(date 1773045206715)
++++ b/ruoyi-ai/pom.xml	(date 1773045206715)
+@@ -0,0 +1,42 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<project xmlns="http://maven.apache.org/POM/4.0.0"
++         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
++         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
++    <modelVersion>4.0.0</modelVersion>
++    <parent>
++        <groupId>com.ruoyi</groupId>
++        <artifactId>ruoyi</artifactId>
++        <version>3.9.0</version>
++    </parent>
++
++    <artifactId>ruoyi-ai</artifactId>
++    <description>AI 代码生成模块</description>
++
++    <properties>
++        <maven.compiler.source>9</maven.compiler.source>
++        <maven.compiler.target>9</maven.compiler.target>
++        <maven.compiler.release>9</maven.compiler.release>
++    </properties>
++
++    <dependencies>
++        <!-- 通用工具，包含 MyBatis-Plus、Lombok、jackson-databind -->
++        <dependency>
++            <groupId>com.ruoyi</groupId>
++            <artifactId>ruoyi-common</artifactId>
++        </dependency>
++
++        <!-- Spring Boot Web -->
++        <dependency>
++            <groupId>org.springframework.boot</groupId>
++            <artifactId>spring-boot-starter-web</artifactId>
++        </dependency>
++
++        <!-- HTTP Client (用于调用 AI API) -->
++        <dependency>
++            <groupId>org.springframework.boot</groupId>
++            <artifactId>spring-boot-starter-webflux</artifactId>
++        </dependency>
++
++    </dependencies>
++
++</project>
+\ No newline at end of file
+Index: ruoyi-ui/src/views/ai/code/index.vue
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-ui/src/views/ai/code/index.vue b/ruoyi-ui/src/views/ai/code/index.vue
+new file mode 100644
+--- /dev/null	(date 1773107295365)
++++ b/ruoyi-ui/src/views/ai/code/index.vue	(date 1773107295365)
+@@ -0,0 +1,521 @@
++<template>
++  <div class="app-container ai-code-container">
++    <el-row :gutter="20" class="full-height">
++      <!-- 左侧会话列表 -->
++      <el-col :span="6" class="session-panel">
++        <div class="session-header">
++          <span class="title">会话列表</span>
++          <el-button type="primary" size="mini" icon="el-icon-plus" @click="handleNewSession">新建会话</el-button>
++        </div>
++        <div class="session-list">
++          <div
++            v-for="session in sessionList"
++            :key="session.sessionId"
++            :class="['session-item', { active: currentSession && currentSession.sessionId === session.sessionId }]"
++            @click="selectSession(session)"
++          >
++            <div class="session-title">{{ session.title || '未命名会话' }}</div>
++            <div class="session-time">{{ parseTime(session.lastAccessTime, '{m}-{d} {h}:{i}') }}</div>
++            <el-dropdown trigger="click" @command="handleSessionCommand">
++              <span class="session-action" @click.stop>
++                <i class="el-icon-more"></i>
++              </span>
++              <el-dropdown-menu slot="dropdown">
++                <el-dropdown-item :command="{ type: 'rename', session }">重命名</el-dropdown-item>
++                <el-dropdown-item :command="{ type: 'delete', session }">删除</el-dropdown-item>
++              </el-dropdown-menu>
++            </el-dropdown>
++          </div>
++          <el-empty v-if="sessionList.length === 0" description="暂无会话" :image-size="80"></el-empty>
++        </div>
++      </el-col>
++
++      <!-- 右侧聊天和代码区域 -->
++      <el-col :span="18" class="chat-panel">
++        <template v-if="currentSession">
++          <!-- 聊天消息区域 -->
++          <div class="chat-messages" ref="messagesContainer">
++            <div
++              v-for="(msg, index) in messages"
++              :key="index"
++              :class="['message', msg.role]"
++            >
++              <div class="message-avatar">
++                <i :class="msg.role === 'user' ? 'el-icon-user' : 'el-icon-cpu'"></i>
++              </div>
++              <div class="message-content">
++                <div class="message-text" v-html="formatMessage(msg.content)"></div>
++                <div v-if="msg.code" class="message-code">
++                  <div class="code-header">
++                    <span>{{ msg.filePath || '生成的代码' }}</span>
++                    <el-button type="text" size="mini" @click="copyCode(msg.code)">复制代码</el-button>
++                    <el-button type="text" size="mini" @click="applyCode(msg)">应用代码</el-button>
++                  </div>
++                  <pre><code>{{ msg.code }}</code></pre>
++                </div>
++              </div>
++            </div>
++            <div v-if="loading" class="message assistant loading">
++              <div class="message-avatar">
++                <i class="el-icon-cpu"></i>
++              </div>
++              <div class="message-content">
++                <div class="loading-dots">
++                  <span></span><span></span><span></span>
++                </div>
++              </div>
++            </div>
++          </div>
++
++          <!-- 输入区域 -->
++          <div class="chat-input">
++            <el-input
++              v-model="userInput"
++              type="textarea"
++              :rows="3"
++              placeholder="输入您的问题或代码需求，例如：帮我创建一个用户管理的 CRUD 接口..."
++              @keydown.enter.ctrl="sendMessage"
++            />
++            <div class="input-actions">
++              <div class="input-tips">
++                <span>Ctrl + Enter 发送</span>
++              </div>
++              <el-button type="primary" :loading="loading" @click="sendMessage">发送</el-button>
++            </div>
++          </div>
++        </template>
++
++        <template v-else>
++          <div class="empty-chat">
++            <i class="el-icon-chat-dot-round"></i>
++            <h3>AI 代码生成助手</h3>
++            <p>选择或新建一个会话开始使用</p>
++            <div class="quick-actions">
++              <el-button @click="quickStart('generate')">生成 CRUD 代码</el-button>
++              <el-button @click="quickStart('fix')">修复代码缺陷</el-button>
++              <el-button @click="quickStart('optimize')">优化代码</el-button>
++              <el-button @click="quickStart('explain')">解释代码</el-button>
++            </div>
++          </div>
++        </template>
++      </el-col>
++    </el-row>
++
++    <!-- 重命名会话对话框 -->
++    <el-dialog title="重命名会话" :visible.sync="renameDialogVisible" width="400px">
++      <el-input v-model="renameTitle" placeholder="请输入会话名称"></el-input>
++      <span slot="footer">
++        <el-button @click="renameDialogVisible = false">取消</el-button>
++        <el-button type="primary" @click="confirmRename">确定</el-button>
++      </span>
++    </el-dialog>
++  </div>
++</template>
++
++<script>
++import { getMySessions, getSession, addSession, updateSession, delSession, chat, applyCode as applyCodeApi } from '@/api/ai/code'
++import { parseTime } from '@/utils/ruoyi'
++
++export default {
++  name: 'AiCode',
++  data() {
++    return {
++      sessionList: [],
++      currentSession: null,
++      messages: [],
++      userInput: '',
++      loading: false,
++      renameDialogVisible: false,
++      renameTitle: '',
++      renameSession: null
++    }
++  },
++  created() {
++    this.loadSessions()
++  },
++  methods: {
++    parseTime,
++    async loadSessions() {
++      try {
++        const res = await getMySessions()
++        this.sessionList = res.data || []
++        if (this.sessionList.length > 0) {
++          this.selectSession(this.sessionList[0])
++        }
++      } catch (error) {
++        console.error('加载会话失败:', error)
++      }
++    },
++    async selectSession(session) {
++      this.currentSession = session
++      if (session.content) {
++        try {
++          this.messages = JSON.parse(session.content)
++        } catch {
++          this.messages = []
++        }
++      } else {
++        this.messages = []
++      }
++      this.$nextTick(() => {
++        this.scrollToBottom()
++      })
++    },
++    handleNewSession() {
++      this.currentSession = null
++      this.messages = []
++      this.userInput = ''
++    },
++    handleSessionCommand(command) {
++      if (command.type === 'rename') {
++        this.renameSession = command.session
++        this.renameTitle = command.session.title || ''
++        this.renameDialogVisible = true
++      } else if (command.type === 'delete') {
++        this.$confirm('确定要删除该会话吗？', '提示', {
++          type: 'warning'
++        }).then(async () => {
++          await delSession(command.session.sessionId)
++          this.$message.success('删除成功')
++          this.loadSessions()
++        }).catch(() => {})
++      }
++    },
++    async confirmRename() {
++      if (!this.renameTitle.trim()) {
++        this.$message.warning('请输入会话名称')
++        return
++      }
++      await updateSession({
++        sessionId: this.renameSession.sessionId,
++        title: this.renameTitle
++      })
++      this.renameDialogVisible = false
++      this.loadSessions()
++    },
++    async sendMessage() {
++      if (!this.userInput.trim()) {
++        return
++      }
++
++      if (!this.currentSession) {
++        try {
++          const res = await addSession({
++            title: this.userInput.substring(0, 30) + (this.userInput.length > 30 ? '...' : '')
++          })
++          this.currentSession = res.data
++          this.sessionList.unshift(this.currentSession)
++        } catch (error) {
++          this.$message.error('创建会话失败')
++          return
++        }
++      }
++
++      const prompt = this.userInput
++      this.userInput = ''
++
++      this.messages.push({
++        role: 'user',
++        content: prompt
++      })
++      this.scrollToBottom()
++
++      this.loading = true
++      try {
++        const res = await chat({
++          sessionId: this.currentSession.sessionId,
++          prompt: prompt
++        })
++
++        this.messages.push({
++          role: 'assistant',
++          content: res.data.response,
++          code: res.data.codeContent,
++          filePath: res.data.filePath
++        })
++
++        await updateSession({
++          sessionId: this.currentSession.sessionId,
++          content: JSON.stringify(this.messages)
++        })
++
++        this.scrollToBottom()
++      } catch (error) {
++        this.$message.error('请求失败: ' + (error.message || '未知错误'))
++      } finally {
++        this.loading = false
++      }
++    },
++    async quickStart(type) {
++      const prompts = {
++        generate: '请帮我生成一个用户管理的 CRUD 接口，包含：\n1. 用户实体类\n2. Controller 控制器\n3. Service 服务层\n4. Mapper 数据访问层',
++        fix: '请描述您需要修复的代码问题，我将帮您分析和修复代码缺陷。',
++        optimize: '请提供您需要优化的代码，我将帮您进行性能优化和代码重构。',
++        explain: '请提供您需要解释的代码，我将为您详细分析代码逻辑和功能。'
++      }
++      this.userInput = prompts[type] || ''
++      // 自动创建会话并发送消息
++      await this.sendMessage()
++    },
++    formatMessage(content) {
++      if (!content) return ''
++      return content
++        .replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code class="language-$1">$2</code></pre>')
++        .replace(/`([^`]+)`/g, '<code>$1</code>')
++        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
++        .replace(/\n/g, '<br>')
++    },
++    copyCode(code) {
++      navigator.clipboard.writeText(code).then(() => {
++        this.$message.success('代码已复制到剪贴板')
++      }).catch(() => {
++        this.$message.error('复制失败')
++      })
++    },
++    async applyCode(msg) {
++      try {
++        await applyCodeApi({
++          filePath: msg.filePath,
++          codeContent: msg.code
++        })
++        this.$message.success('代码已应用')
++      } catch (error) {
++        this.$message.error('应用失败: ' + (error.message || '未知错误'))
++      }
++    },
++    scrollToBottom() {
++      this.$nextTick(() => {
++        const container = this.$refs.messagesContainer
++        if (container) {
++          container.scrollTop = container.scrollHeight
++        }
++      })
++    }
++  }
++}
++</script>
++
++<style lang="scss" scoped>
++.ai-code-container {
++  height: calc(100vh - 180px);
++  padding: 0;
++
++  .full-height {
++    height: 100%;
++  }
++
++  .session-panel {
++    height: 100%;
++    background: #fff;
++    border-right: 1px solid #e4e7ed;
++    display: flex;
++    flex-direction: column;
++
++    .session-header {
++      padding: 15px;
++      display: flex;
++      justify-content: space-between;
++      align-items: center;
++      border-bottom: 1px solid #e4e7ed;
++
++      .title {
++        font-weight: bold;
++        font-size: 16px;
++      }
++    }
++
++    .session-list {
++      flex: 1;
++      overflow-y: auto;
++
++      .session-item {
++        padding: 12px 15px;
++        cursor: pointer;
++        border-bottom: 1px solid #f0f0f0;
++        display: flex;
++        flex-wrap: wrap;
++        align-items: center;
++        position: relative;
++
++        &:hover, &.active {
++          background: #f5f7fa;
++        }
++
++        .session-title {
++          flex: 1;
++          font-size: 14px;
++          overflow: hidden;
++          text-overflow: ellipsis;
++          white-space: nowrap;
++        }
++
++        .session-time {
++          font-size: 12px;
++          color: #909399;
++          width: 100%;
++          margin-top: 5px;
++        }
++
++        .session-action {
++          padding: 5px;
++          display: none;
++        }
++
++        &:hover .session-action {
++          display: block;
++        }
++      }
++    }
++  }
++
++  .chat-panel {
++    height: 100%;
++    background: #fff;
++    display: flex;
++    flex-direction: column;
++
++    .chat-messages {
++      flex: 1;
++      overflow-y: auto;
++      padding: 20px;
++
++      .message {
++        display: flex;
++        margin-bottom: 20px;
++
++        &.user {
++          flex-direction: row-reverse;
++
++          .message-content {
++            background: #409eff;
++            color: #fff;
++            border-radius: 12px 12px 0 12px;
++          }
++        }
++
++        &.assistant {
++          .message-content {
++            background: #f5f7fa;
++            border-radius: 12px 12px 12px 0;
++          }
++        }
++
++        .message-avatar {
++          width: 36px;
++          height: 36px;
++          border-radius: 50%;
++          background: #e4e7ed;
++          display: flex;
++          align-items: center;
++          justify-content: center;
++          margin: 0 10px;
++          font-size: 18px;
++        }
++
++        .message-content {
++          max-width: 70%;
++          padding: 12px 16px;
++
++          .message-text {
++            line-height: 1.6;
++          }
++
++          .message-code {
++            margin-top: 10px;
++            background: #282c34;
++            border-radius: 6px;
++            overflow: hidden;
++
++            .code-header {
++              background: #21252b;
++              padding: 8px 12px;
++              display: flex;
++              justify-content: space-between;
++              align-items: center;
++              color: #abb2bf;
++              font-size: 12px;
++            }
++
++            pre {
++              margin: 0;
++              padding: 12px;
++              color: #abb2bf;
++              font-size: 13px;
++              overflow-x: auto;
++            }
++          }
++        }
++
++        &.loading {
++          .message-content {
++            padding: 16px 24px;
++          }
++
++          .loading-dots {
++            display: flex;
++            gap: 4px;
++
++            span {
++              width: 8px;
++              height: 8px;
++              background: #909399;
++              border-radius: 50%;
++              animation: bounce 1.4s infinite ease-in-out both;
++
++              &:nth-child(1) { animation-delay: -0.32s; }
++              &:nth-child(2) { animation-delay: -0.16s; }
++            }
++          }
++        }
++      }
++    }
++
++    .chat-input {
++      border-top: 1px solid #e4e7ed;
++      padding: 15px;
++
++      .input-actions {
++        display: flex;
++        justify-content: space-between;
++        align-items: center;
++        margin-top: 10px;
++
++        .input-tips {
++          font-size: 12px;
++          color: #909399;
++        }
++      }
++    }
++
++    .empty-chat {
++      flex: 1;
++      display: flex;
++      flex-direction: column;
++      align-items: center;
++      justify-content: center;
++      color: #909399;
++
++      i {
++        font-size: 80px;
++        margin-bottom: 20px;
++      }
++
++      h3 {
++        margin-bottom: 10px;
++        color: #303133;
++      }
++
++      .quick-actions {
++        margin-top: 30px;
++        display: flex;
++        gap: 10px;
++      }
++    }
++  }
++}
++
++@keyframes bounce {
++  0%, 80%, 100% { transform: scale(0); }
++  40% { transform: scale(1); }
++}
++</style>
+\ No newline at end of file
+Index: ruoyi-ui/src/api/ai/code.js
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-ui/src/api/ai/code.js b/ruoyi-ui/src/api/ai/code.js
+new file mode 100644
+--- /dev/null	(date 1773106839509)
++++ b/ruoyi-ui/src/api/ai/code.js	(date 1773106839509)
+@@ -0,0 +1,124 @@
++import request from '@/utils/request'
++
++// 查询会话列表
++export function listSession(query) {
++  return request({
++    url: '/ai/code/session/list',
++    method: 'get',
++    params: query
++  })
++}
++
++// 获取当前用户的会话列表
++export function getMySessions() {
++  return request({
++    url: '/ai/code/session/my',
++    method: 'get'
++  })
++}
++
++// 获取会话详情
++export function getSession(sessionId) {
++  return request({
++    url: '/ai/code/session/' + sessionId,
++    method: 'get'
++  })
++}
++
++// 新建会话
++export function addSession(data) {
++  return request({
++    url: '/ai/code/session',
++    method: 'post',
++    data: data
++  })
++}
++
++// 更新会话
++export function updateSession(data) {
++  return request({
++    url: '/ai/code/session',
++    method: 'put',
++    data: data
++  })
++}
++
++// 删除会话
++export function delSession(sessionIds) {
++  return request({
++    url: '/ai/code/session/' + sessionIds,
++    method: 'delete'
++  })
++}
++
++// 查询生成记录列表
++export function listGeneration(query) {
++  return request({
++    url: '/ai/code/generation/list',
++    method: 'get',
++    params: query
++  })
++}
++
++// 获取会话的生成记录
++export function getGenerationBySessionId(sessionId) {
++  return request({
++    url: '/ai/code/generation/session/' + sessionId,
++    method: 'get'
++  })
++}
++
++// 获取生成记录详情
++export function getGeneration(generationId) {
++  return request({
++    url: '/ai/code/generation/' + generationId,
++    method: 'get'
++  })
++}
++
++// 发送 AI 请求
++export function chat(data) {
++  return request({
++    url: '/ai/code/chat',
++    method: 'post',
++    data: data,
++    timeout: 300000 // AI生成需要较长时间，设置5分钟超时
++  })
++}
++
++// 应用代码修改
++export function applyCode(data) {
++  return request({
++    url: '/ai/code/apply',
++    method: 'post',
++    data: data
++  })
++}
++
++// 分析代码缺陷
++export function analyzeCode(data) {
++  return request({
++    url: '/ai/code/analyze',
++    method: 'post',
++    data: data,
++    timeout: 300000 // AI分析需要较长时间，设置5分钟超时
++  })
++}
++
++// 优化代码
++export function optimizeCode(data) {
++  return request({
++    url: '/ai/code/optimize',
++    method: 'post',
++    data: data,
++    timeout: 300000 // AI优化需要较长时间，设置5分钟超时
++  })
++}
++
++// 获取 AI 配置
++export function getConfig() {
++  return request({
++    url: '/ai/code/config',
++    method: 'get'
++  })
++}
+\ No newline at end of file
+Index: ruoyi-ai/src/main/java/com/ruoyi/ai/service/impl/AiCodeSessionServiceImpl.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-ai/src/main/java/com/ruoyi/ai/service/impl/AiCodeSessionServiceImpl.java b/ruoyi-ai/src/main/java/com/ruoyi/ai/service/impl/AiCodeSessionServiceImpl.java
+new file mode 100644
+--- /dev/null	(date 1773040701136)
++++ b/ruoyi-ai/src/main/java/com/ruoyi/ai/service/impl/AiCodeSessionServiceImpl.java	(date 1773040701136)
+@@ -0,0 +1,52 @@
++package com.ruoyi.ai.service.impl;
++
++import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
++import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
++import com.ruoyi.ai.domain.AiCodeSession;
++import com.ruoyi.ai.mapper.AiCodeSessionMapper;
++import com.ruoyi.ai.service.IAiCodeSessionService;
++import org.springframework.stereotype.Service;
++
++import java.util.List;
++
++/**
++ * AI 代码生成会话 Service 业务层处理
++ * 
++ * @author ruoyi
++ */
++@Service
++public class AiCodeSessionServiceImpl extends ServiceImpl<AiCodeSessionMapper, AiCodeSession> implements IAiCodeSessionService {
++
++    @Override
++    public List<AiCodeSession> selectAiCodeSessionList(AiCodeSession aiCodeSession) {
++        LambdaQueryWrapper<AiCodeSession> wrapper = new LambdaQueryWrapper<>();
++        if (aiCodeSession.getUserId() != null) {
++            wrapper.eq(AiCodeSession::getUserId, aiCodeSession.getUserId());
++        }
++        if (aiCodeSession.getTitle() != null && !aiCodeSession.getTitle().isEmpty()) {
++            wrapper.like(AiCodeSession::getTitle, aiCodeSession.getTitle());
++        }
++        if (aiCodeSession.getStatus() != null && !aiCodeSession.getStatus().isEmpty()) {
++            wrapper.eq(AiCodeSession::getStatus, aiCodeSession.getStatus());
++        }
++        wrapper.orderByDesc(AiCodeSession::getLastAccessTime);
++        return list(wrapper);
++    }
++
++    @Override
++    public List<AiCodeSession> selectAiCodeSessionByUserId(Long userId) {
++        LambdaQueryWrapper<AiCodeSession> wrapper = new LambdaQueryWrapper<>();
++        wrapper.eq(AiCodeSession::getUserId, userId)
++               .eq(AiCodeSession::getStatus, "0")
++               .orderByDesc(AiCodeSession::getLastAccessTime);
++        return list(wrapper);
++    }
++
++    @Override
++    public boolean deleteAiCodeSessionByIds(Long[] sessionIds) {
++        for (Long sessionId : sessionIds) {
++            removeById(sessionId);
++        }
++        return true;
++    }
++}
+\ No newline at end of file
+Index: ruoyi-ai/src/main/java/com/ruoyi/ai/service/IAiCodeGenerationService.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-ai/src/main/java/com/ruoyi/ai/service/IAiCodeGenerationService.java b/ruoyi-ai/src/main/java/com/ruoyi/ai/service/IAiCodeGenerationService.java
+new file mode 100644
+--- /dev/null	(date 1773038955801)
++++ b/ruoyi-ai/src/main/java/com/ruoyi/ai/service/IAiCodeGenerationService.java	(date 1773038955801)
+@@ -0,0 +1,24 @@
++package com.ruoyi.ai.service;
++
++import com.baomidou.mybatisplus.extension.service.IService;
++import com.ruoyi.ai.domain.AiCodeGeneration;
++
++import java.util.List;
++
++/**
++ * AI 代码生成记录 Service 接口
++ * 
++ * @author ruoyi
++ */
++public interface IAiCodeGenerationService extends IService<AiCodeGeneration> {
++
++    /**
++     * 查询生成记录列表
++     */
++    List<AiCodeGeneration> selectAiCodeGenerationList(AiCodeGeneration generation);
++
++    /**
++     * 根据会话 ID 查询生成记录
++     */
++    List<AiCodeGeneration> selectAiCodeGenerationBySessionId(Long sessionId);
++}
+\ No newline at end of file
+Index: ruoyi-ai/src/main/java/com/ruoyi/ai/service/IAiCodeSessionService.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-ai/src/main/java/com/ruoyi/ai/service/IAiCodeSessionService.java b/ruoyi-ai/src/main/java/com/ruoyi/ai/service/IAiCodeSessionService.java
+new file mode 100644
+--- /dev/null	(date 1773038855723)
++++ b/ruoyi-ai/src/main/java/com/ruoyi/ai/service/IAiCodeSessionService.java	(date 1773038855723)
+@@ -0,0 +1,29 @@
++package com.ruoyi.ai.service;
++
++import com.baomidou.mybatisplus.extension.service.IService;
++import com.ruoyi.ai.domain.AiCodeSession;
++
++import java.util.List;
++
++/**
++ * AI 代码生成会话 Service 接口
++ * 
++ * @author ruoyi
++ */
++public interface IAiCodeSessionService extends IService<AiCodeSession> {
++
++    /**
++     * 查询会话列表
++     */
++    List<AiCodeSession> selectAiCodeSessionList(AiCodeSession aiCodeSession);
++
++    /**
++     * 根据用户 ID 查询会话列表
++     */
++    List<AiCodeSession> selectAiCodeSessionByUserId(Long userId);
++
++    /**
++     * 删除会话（批量）
++     */
++    boolean deleteAiCodeSessionByIds(Long[] sessionIds);
++}
+\ No newline at end of file
+Index: ruoyi-ai/src/main/java/com/ruoyi/ai/mapper/AiCodeGenerationMapper.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-ai/src/main/java/com/ruoyi/ai/mapper/AiCodeGenerationMapper.java b/ruoyi-ai/src/main/java/com/ruoyi/ai/mapper/AiCodeGenerationMapper.java
+new file mode 100644
+--- /dev/null	(date 1773038556289)
++++ b/ruoyi-ai/src/main/java/com/ruoyi/ai/mapper/AiCodeGenerationMapper.java	(date 1773038556289)
+@@ -0,0 +1,14 @@
++package com.ruoyi.ai.mapper;
++
++import com.baomidou.mybatisplus.core.mapper.BaseMapper;
++import com.ruoyi.ai.domain.AiCodeGeneration;
++import org.apache.ibatis.annotations.Mapper;
++
++/**
++ * AI 代码生成记录 Mapper 接口
++ * 
++ * @author ruoyi
++ */
++@Mapper
++public interface AiCodeGenerationMapper extends BaseMapper<AiCodeGeneration> {
++}
+\ No newline at end of file
+Index: ruoyi-ai/src/main/java/com/ruoyi/ai/mapper/AiCodeSessionMapper.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-ai/src/main/java/com/ruoyi/ai/mapper/AiCodeSessionMapper.java b/ruoyi-ai/src/main/java/com/ruoyi/ai/mapper/AiCodeSessionMapper.java
+new file mode 100644
+--- /dev/null	(date 1773038524573)
++++ b/ruoyi-ai/src/main/java/com/ruoyi/ai/mapper/AiCodeSessionMapper.java	(date 1773038524573)
+@@ -0,0 +1,14 @@
++package com.ruoyi.ai.mapper;
++
++import com.baomidou.mybatisplus.core.mapper.BaseMapper;
++import com.ruoyi.ai.domain.AiCodeSession;
++import org.apache.ibatis.annotations.Mapper;
++
++/**
++ * AI 代码生成会话 Mapper 接口
++ * 
++ * @author ruoyi
++ */
++@Mapper
++public interface AiCodeSessionMapper extends BaseMapper<AiCodeSession> {
++}
+\ No newline at end of file
+Index: ruoyi-ai/src/main/java/com/ruoyi/ai/service/IAiChatService.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-ai/src/main/java/com/ruoyi/ai/service/IAiChatService.java b/ruoyi-ai/src/main/java/com/ruoyi/ai/service/IAiChatService.java
+new file mode 100644
+--- /dev/null	(date 1773035898733)
++++ b/ruoyi-ai/src/main/java/com/ruoyi/ai/service/IAiChatService.java	(date 1773035898733)
+@@ -0,0 +1,38 @@
++package com.ruoyi.ai.service;
++
++import com.ruoyi.ai.domain.AiCodeGeneration;
++
++import java.util.Map;
++
++/**
++ * AI 聊天服务接口
++ * 
++ * @author ruoyi
++ */
++public interface IAiChatService {
++
++    /**
++     * 发送聊天请求
++     */
++    Map<String, Object> chat(Long sessionId, String prompt, String codeSnapshot, String projectPath);
++
++    /**
++     * 应用代码修改
++     */
++    boolean applyCode(String filePath, String codeContent);
++
++    /**
++     * 生成代码
++     */
++    AiCodeGeneration generateCode(String prompt, String codeType);
++
++    /**
++     * 分析代码缺陷
++     */
++    Map<String, Object> analyzeCodeDefects(String code);
++
++    /**
++     * 优化代码
++     */
++    String optimizeCode(String code);
++}
+\ No newline at end of file
+Index: ruoyi-ai/src/main/java/com/ruoyi/ai/service/impl/AiChatServiceImpl.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-ai/src/main/java/com/ruoyi/ai/service/impl/AiChatServiceImpl.java b/ruoyi-ai/src/main/java/com/ruoyi/ai/service/impl/AiChatServiceImpl.java
+new file mode 100644
+--- /dev/null	(date 1773106906450)
++++ b/ruoyi-ai/src/main/java/com/ruoyi/ai/service/impl/AiChatServiceImpl.java	(date 1773106906450)
+@@ -0,0 +1,285 @@
++package com.ruoyi.ai.service.impl;
++
++import com.ruoyi.ai.domain.AiCodeGeneration;
++import com.ruoyi.ai.service.IAiChatService;
++import com.ruoyi.ai.service.IAiCodeGenerationService;
++import com.ruoyi.common.config.RuoYiConfig;
++import com.ruoyi.common.utils.SecurityUtils;
++import com.ruoyi.common.utils.StringUtils;
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.beans.factory.annotation.Value;
++import org.springframework.http.*;
++import org.springframework.http.client.SimpleClientHttpRequestFactory;
++import org.springframework.stereotype.Service;
++import org.springframework.web.client.RestTemplate;
++
++import java.io.FileWriter;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.nio.file.Paths;
++import java.util.*;
++
++/**
++ * AI 聊天服务实现类
++ * 
++ * @author ruoyi
++ */
++@Service
++public class AiChatServiceImpl implements IAiChatService {
++
++    private static final Logger log = LoggerFactory.getLogger(AiChatServiceImpl.class);
++
++    @Autowired
++    private IAiCodeGenerationService aiCodeGenerationService;
++
++    @Value("${ai.model.name}")
++    private String modelName;
++
++    @Value("${ai.model.api-key}")
++    private String apiKey;
++
++    @Value("${ai.model.api-url}")
++    private String apiUrl;
++
++    @Value("${ai.enabled}")
++    private Boolean aiEnabled;
++
++    @Value("${ai.model.timeout:300000}")
++    private int aiTimeout;
++
++    private RestTemplate restTemplate;
++
++    public void init() {
++        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
++        factory.setConnectTimeout(30000); // 连接超时30秒
++        factory.setReadTimeout(aiTimeout);   // 读取超时使用配置值（大模型生成需要较长时间）
++        this.restTemplate = new RestTemplate(factory);
++    }
++
++    private RestTemplate getRestTemplate() {
++        if (restTemplate == null) {
++            init();
++        }
++        return restTemplate;
++    }
++
++    @Override
++    public Map<String, Object> chat(Long sessionId, String prompt, String codeSnapshot, String projectPath) {
++        Map<String, Object> result = new HashMap<>();
++        long startTime = System.currentTimeMillis();
++
++        AiCodeGeneration generation = new AiCodeGeneration();
++        generation.setSessionId(sessionId);
++        generation.setUserId(SecurityUtils.getUserId());
++        generation.setPrompt(prompt);
++        generation.setModelName(modelName);
++
++        try {
++            String response;
++            String codeContent = "";
++            String filePath = "";
++
++            if (aiEnabled && StringUtils.isNotEmpty(apiUrl)) {
++                response = callAiApi(prompt, codeSnapshot);
++                Map<String, String> parsed = parseCodeFromResponse(response);
++                codeContent = parsed.get("code");
++                filePath = parsed.get("filePath");
++            } else {
++                response = generateMockResponse(prompt);
++                codeContent = generateMockCode(prompt);
++                filePath = suggestFilePath(prompt);
++            }
++
++            generation.setResponse(response);
++            generation.setCodeContent(codeContent);
++            generation.setFilePath(filePath);
++            generation.setCodeType("0");
++            generation.setStatus("0");
++            generation.setExecutionTime(System.currentTimeMillis() - startTime);
++            generation.setTokenUsage(estimateTokens(prompt, response));
++
++            result.put("response", response);
++            result.put("codeContent", codeContent);
++            result.put("filePath", filePath);
++
++        } catch (Exception e) {
++            log.error("AI 聊天请求失败", e);
++            generation.setStatus("1");
++            generation.setErrorMessage(e.getMessage());
++            result.put("response", "请求失败: " + e.getMessage());
++            result.put("codeContent", "");
++            result.put("filePath", "");
++        }
++
++        aiCodeGenerationService.save(generation);
++        return result;
++    }
++
++    @Override
++    public boolean applyCode(String filePath, String codeContent) {
++        try {
++            String fullPath = getFullPath(filePath);
++            Path path = Paths.get(fullPath);
++            Files.createDirectories(path.getParent());
++            try (FileWriter writer = new FileWriter(fullPath)) {
++                writer.write(codeContent);
++            }
++            log.info("代码已应用到文件: {}", fullPath);
++            return true;
++        } catch (Exception e) {
++            log.error("应用代码失败", e);
++            return false;
++        }
++    }
++
++    @Override
++    public AiCodeGeneration generateCode(String prompt, String codeType) {
++        Map<String, Object> result = chat(null, prompt, null, null);
++        AiCodeGeneration generation = new AiCodeGeneration();
++        generation.setPrompt(prompt);
++        generation.setResponse((String) result.get("response"));
++        generation.setCodeContent((String) result.get("codeContent"));
++        generation.setFilePath((String) result.get("filePath"));
++        generation.setCodeType(codeType);
++        generation.setStatus("0");
++        return generation;
++    }
++
++    @Override
++    public Map<String, Object> analyzeCodeDefects(String code) {
++        String prompt = "请分析以下代码的潜在缺陷和问题，并提供修复建议：\n\n```\n" + code + "\n```";
++        Map<String, Object> result = chat(null, prompt, code, null);
++        Map<String, Object> analysis = new HashMap<>();
++        analysis.put("defects", result.get("response"));
++        analysis.put("suggestions", "请根据 AI 分析结果进行修复");
++        return analysis;
++    }
++
++    @Override
++    public String optimizeCode(String code) {
++        String prompt = "请优化以下代码的性能和可读性，保持功能不变：\n\n```\n" + code + "\n```";
++        Map<String, Object> result = chat(null, prompt, code, null);
++        return (String) result.get("codeContent");
++    }
++
++    private String callAiApi(String prompt, String context) {
++        try {
++            HttpHeaders headers = new HttpHeaders();
++            headers.setContentType(MediaType.APPLICATION_JSON);
++            
++            // 判断是否为 Ollama 服务（无 API Key 且 URL 包含 11434 端口）
++            boolean isOllama = StringUtils.isEmpty(apiKey) && apiUrl != null && apiUrl.contains("11434");
++            
++            String fullPrompt = getSystemPrompt() + "\n\n";
++            if (StringUtils.isNotEmpty(context)) {
++                fullPrompt += "当前代码上下文：\n```\n" + context + "\n```\n\n";
++            }
++            fullPrompt += "用户请求：" + prompt;
++
++            Map<String, Object> requestBody = new HashMap<>();
++            requestBody.put("model", modelName);
++            requestBody.put("prompt", fullPrompt);
++            requestBody.put("stream", false);
++
++            // Ollama API 端点
++            String endpoint = apiUrl;
++            if (!endpoint.endsWith("/api/generate") && !endpoint.endsWith("/api/generate/")) {
++                if (endpoint.endsWith("/")) {
++                    endpoint = endpoint + "api/generate";
++                } else {
++                    endpoint = endpoint + "/api/generate";
++                }
++            }
++
++            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
++            ResponseEntity<Map> response = getRestTemplate().exchange(endpoint, HttpMethod.POST, entity, Map.class);
++
++            if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
++                Map<String, Object> body = response.getBody();
++                // Ollama 返回格式
++                if (body.containsKey("response")) {
++                    return (String) body.get("response");
++                }
++                // OpenAI 兼容格式
++                List<Map<String, Object>> choices = (List<Map<String, Object>>) body.get("choices");
++                if (choices != null && !choices.isEmpty()) {
++                    Map<String, Object> choice = choices.get(0);
++                    Map<String, String> message = (Map<String, String>) choice.get("message");
++                    return message.get("content");
++                }
++            }
++            return "AI 响应异常，请稍后重试";
++        } catch (Exception e) {
++            log.error("调用 AI API 失败", e);
++            return "AI 服务暂时不可用: " + e.getMessage();
++        }
++    }
++
++    private String getSystemPrompt() {
++        return "你是一个专业的代码助手，擅长 Java、Spring Boot、Vue.js 等ruoyi技术栈。" +
++                "你的任务是帮助用户生成、修改、优化代码，以及修复代码缺陷。" +
++                "在生成代码时，请遵循最佳实践和代码规范，添加必要的注释。" +
++                "如果需要生成文件，请在响应中包含文件路径注释，格式为：// filepath: /path/to/file.java";
++    }
++
++    private Map<String, String> parseCodeFromResponse(String response) {
++        Map<String, String> result = new HashMap<>();
++        result.put("code", "");
++        result.put("filePath", "");
++        if (StringUtils.isEmpty(response)) return result;
++
++        int codeStart = response.indexOf("```");
++        if (codeStart != -1) {
++            int langEnd = response.indexOf("\n", codeStart);
++            int codeEnd = response.indexOf("```", langEnd + 1);
++            if (codeEnd != -1) {
++                result.put("code", response.substring(langEnd + 1, codeEnd).trim());
++            }
++        }
++
++        int filepathIndex = response.indexOf("// filepath:");
++        if (filepathIndex != -1) {
++            int lineEnd = response.indexOf("\n", filepathIndex);
++            if (lineEnd != -1) {
++                result.put("filePath", response.substring(filepathIndex + 11, lineEnd).trim());
++            }
++        }
++        return result;
++    }
++
++    private String generateMockResponse(String prompt) {
++        return "我已收到您的请求：" + prompt + "\n\n由于 AI 服务尚未配置，这是一个模拟响应。\n" +
++                "请在 application.yml 中配置 AI 参数以启用 AI 功能。";
++    }
++
++    private String generateMockCode(String prompt) {
++        return "// 示例配置 - 请配置 AI 服务以生成真实代码\n" +
++                "# AI 代码生成配置\n" +
++                "ai:\n" +
++                "  # 是否启用 AI 功能\n" +
++                "  enabled: true\n" +
++                "  model:\n" +
++                "    name: qwen3.5:122b-a10b-q4_K_M\n" +
++                "    # API Key (请配置您自己的 API Key)\n" +
++                "    api-key: \n" +
++                "    # API 地址 (OpenAI 兼容的 API 地址)\n" +
++                "    api-url: http://192.168.110.35:11434/";
++    }
++
++    private String suggestFilePath(String prompt) {
++        return "src/main/java/com/ruoyi/generated/Generated" + System.currentTimeMillis() + ".java";
++    }
++
++    private String getFullPath(String filePath) {
++        if (filePath.startsWith("/")) return filePath;
++        return RuoYiConfig.getProfile() + "/" + filePath;
++    }
++
++    private Integer estimateTokens(String prompt, String response) {
++        int promptTokens = prompt != null ? prompt.length() / 4 : 0;
++        int responseTokens = response != null ? response.length() / 4 : 0;
++        return promptTokens + responseTokens;
++    }
++}
+\ No newline at end of file
+Index: ruoyi-ai/src/main/java/com/ruoyi/ai/service/impl/AiCodeGenerationServiceImpl.java
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/ruoyi-ai/src/main/java/com/ruoyi/ai/service/impl/AiCodeGenerationServiceImpl.java b/ruoyi-ai/src/main/java/com/ruoyi/ai/service/impl/AiCodeGenerationServiceImpl.java
+new file mode 100644
+--- /dev/null	(date 1773039014227)
++++ b/ruoyi-ai/src/main/java/com/ruoyi/ai/service/impl/AiCodeGenerationServiceImpl.java	(date 1773039014227)
+@@ -0,0 +1,49 @@
++package com.ruoyi.ai.service.impl;
++
++import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
++import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
++import com.ruoyi.ai.domain.AiCodeGeneration;
++import com.ruoyi.ai.mapper.AiCodeGenerationMapper;
++import com.ruoyi.ai.service.IAiCodeGenerationService;
++import org.springframework.stereotype.Service;
++
++import java.util.List;
++
++/**
++ * AI 代码生成记录 Service 业务层处理
++ * 
++ * @author ruoyi
++ */
++@Service
++public class AiCodeGenerationServiceImpl extends ServiceImpl<AiCodeGenerationMapper, AiCodeGeneration> implements IAiCodeGenerationService {
++
++    @Override
++    public List<AiCodeGeneration> selectAiCodeGenerationList(AiCodeGeneration generation) {
++        LambdaQueryWrapper<AiCodeGeneration> wrapper = new LambdaQueryWrapper<>();
++        if (generation.getSessionId() != null) {
++            wrapper.eq(AiCodeGeneration::getSessionId, generation.getSessionId());
++        }
++        if (generation.getUserId() != null) {
++            wrapper.eq(AiCodeGeneration::getUserId, generation.getUserId());
++        }
++        if (generation.getCodeType() != null && !generation.getCodeType().isEmpty()) {
++            wrapper.eq(AiCodeGeneration::getCodeType, generation.getCodeType());
++        }
++        if (generation.getStatus() != null && !generation.getStatus().isEmpty()) {
++            wrapper.eq(AiCodeGeneration::getStatus, generation.getStatus());
++        }
++        if (generation.getModelName() != null && !generation.getModelName().isEmpty()) {
++            wrapper.like(AiCodeGeneration::getModelName, generation.getModelName());
++        }
++        wrapper.orderByDesc(AiCodeGeneration::getCreateTime);
++        return list(wrapper);
++    }
++
++    @Override
++    public List<AiCodeGeneration> selectAiCodeGenerationBySessionId(Long sessionId) {
++        LambdaQueryWrapper<AiCodeGeneration> wrapper = new LambdaQueryWrapper<>();
++        wrapper.eq(AiCodeGeneration::getSessionId, sessionId)
++               .orderByAsc(AiCodeGeneration::getCreateTime);
++        return list(wrapper);
++    }
++}
+\ No newline at end of file

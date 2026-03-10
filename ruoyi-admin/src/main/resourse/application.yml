@@ -1,0 +1,15 @@
+# AI 代码生成配置
+ai:
+  # 是否启用 AI 功能
+  enabled: true
+  model:
+    name: qwen3.5:122b-a10b-q4_K_M
+    # API Key (请配置您自己的 API Key)
+    api-key: 
+    # API 地址 (OpenAI 兼容的 API 地址)
+    api-url: http://192.168.110.35:11434/
+    # 超时时间（毫秒），大模型生成代码需要较长时间，默认5分钟
+    timeout: 300000
+
+
+
